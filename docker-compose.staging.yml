@@ -1,0 +1,55 @@
+services:
+  backend:
+    image: ${BACKEND_IMAGE}
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: webcodex
+      PGPORT: 5432
+
+      # Observability - IMPORTANT
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://lgtm:4318
+      OTEL_SERVICE_NAME: webcodex-backend
+      OTEL_LOGS_EXPORTER: otlp
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_METRICS_EXPORTER: otlp
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+
+    depends_on:
+      - db
+    networks:
+      - default
+      - observability
+    restart: always
+
+  frontend:
+    image: ${FRONTEND_IMAGE}
+    ports:
+      - "80:80"
+    env_file:
+      - .env
+    restart: always
+
+  db:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: webcodex
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+volumes:
+  db_data:
+
+networks:
+  observability:
+    external: true
